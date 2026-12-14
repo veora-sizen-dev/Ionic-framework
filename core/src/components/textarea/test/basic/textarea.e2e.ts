@@ -446,3 +446,31 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions/modes
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('textarea: focus'), () => {
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page }) => {
+      /**
+       * The textarea is placed outside of `ion-content` so scroll assist does
+       * not scroll it into view, leaving only the browser's focus scrolling.
+       */
+      await page.setContent(
+        `
+        <div style="height: 2000px"></div>
+        <ion-textarea label="Notes"></ion-textarea>
+      `,
+        config
+      );
+
+      await page.locator('ion-textarea').evaluate((el: HTMLIonTextareaElement) => el.focus({ preventScroll: true }));
+
+      await expect(page.locator('ion-textarea textarea')).toBeFocused();
+
+      const scrollY = await page.evaluate(() => window.scrollY);
+      expect(scrollY).toBe(0);
+    });
+  });
+});
